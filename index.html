@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Doby Temp Mail</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Poppins,sans-serif;
+}
+
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(135deg,#667eea,#764ba2);
+transition:0.4s;
+}
+
+.dark{
+background:#0f172a;
+}
+
+.container{
+width:95%;
+max-width:900px;
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(20px);
+border-radius:20px;
+padding:25px;
+box-shadow:0 15px 40px rgba(0,0,0,0.3);
+color:white;
+}
+
+.dark .container{
+background:#1e293b;
+}
+
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+}
+
+h1{
+font-size:26px;
+}
+
+.toggle{
+cursor:pointer;
+background:white;
+color:black;
+border:none;
+padding:8px 15px;
+border-radius:20px;
+font-weight:600;
+}
+
+.email-box{
+display:flex;
+gap:10px;
+margin-bottom:20px;
+flex-wrap:wrap;
+}
+
+.email-box input{
+flex:1;
+padding:12px;
+border:none;
+border-radius:10px;
+font-size:16px;
+}
+
+button{
+border:none;
+padding:10px 15px;
+border-radius:10px;
+cursor:pointer;
+font-weight:600;
+transition:0.2s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+.copy{background:#22c55e;color:white;}
+.refresh{background:#3b82f6;color:white;}
+.delete{background:#ef4444;color:white;}
+
+.inbox{
+background:white;
+color:black;
+border-radius:15px;
+padding:15px;
+max-height:250px;
+overflow:auto;
+}
+
+.dark .inbox{
+background:#0f172a;
+color:white;
+}
+
+.mail{
+padding:10px;
+border-bottom:1px solid #ddd;
+cursor:pointer;
+}
+
+.mail:hover{
+background:#f1f5f9;
+}
+
+.dark .mail:hover{
+background:#1e293b;
+}
+
+.message{
+margin-top:15px;
+background:white;
+color:black;
+border-radius:15px;
+padding:15px;
+min-height:120px;
+}
+
+.dark .message{
+background:#0f172a;
+color:white;
+}
+
+.footer{
+text-align:center;
+margin-top:10px;
+font-size:12px;
+opacity:0.7;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+<h1>Doby Temp Mail</h1>
+<button class="toggle" onclick="toggleDark()">Dark Mode</button>
+</header>
+
+<div class="email-box">
+
+<input id="email" readonly>
+
+<button class="copy" onclick="copyEmail()">Copy</button>
+
+<button class="refresh" onclick="loadInbox()">Refresh</button>
+
+<button class="delete" onclick="generateEmail()">Delete</button>
+
+</div>
+
+<div class="inbox" id="inbox">
+No messages yet
+</div>
+
+<div class="message" id="message">
+Select message to read
+</div>
+
+<div class="footer">
+Temporary Email Generator
+</div>
+
+</div>
+
+<script>
+
+let email="";
+let login="";
+let domain="";
+let lastCount=0;
+
+function generateEmail(){
+
+let names=["doby","mail","temp","fast","ghost","box"];
+
+login=names[Math.floor(Math.random()*names.length)]+Math.floor(Math.random()*9999);
+
+domain="1secmail.com";
+
+email=login+"@"+domain;
+
+document.getElementById("email").value=email;
+
+loadInbox();
+
+}
+
+function copyEmail(){
+
+navigator.clipboard.writeText(email);
+
+alert("Email Copied");
+
+}
+
+function toggleDark(){
+
+document.body.classList.toggle("dark");
+
+}
+
+function loadInbox(){
+
+fetch(`https://www.1secmail.com/api/v1/?action=getMessages&login=${login}&domain=${domain}`)
+.then(res=>res.json())
+.then(data=>{
+
+let inbox=document.getElementById("inbox");
+
+inbox.innerHTML="";
+
+if(data.length==0){
+
+inbox.innerHTML="No messages";
+
+return;
+
+}
+
+if(data.length>lastCount){
+
+alert("New Email Received!");
+
+}
+
+lastCount=data.length;
+
+data.forEach(mail=>{
+
+let div=document.createElement("div");
+
+div.className="mail";
+
+div.innerHTML=`${mail.from}<br><b>${mail.subject}</b>`;
+
+div.onclick=()=>openMail(mail.id);
+
+inbox.appendChild(div);
+
+});
+
+});
+
+}
+
+function openMail(id){
+
+fetch(`https://www.1secmail.com/api/v1/?action=readMessage&login=${login}&domain=${domain}&id=${id}`)
+.then(res=>res.json())
+.then(data=>{
+
+document.getElementById("message").innerHTML=`
+
+<b>From:</b> ${data.from}<br><br>
+<b>Subject:</b> ${data.subject}<br><br>
+${data.htmlBody || data.textBody}
+
+`;
+
+});
+
+}
+
+setInterval(loadInbox,5000);
+
+generateEmail();
+
+</script>
+
+</body>
+</html>
